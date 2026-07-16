@@ -1,166 +1,155 @@
-# Shared Timeline Integrity for Collaborative Baby Tracking
+# Nara Baby Product Concepts from a New Parent and TPM
 
-> An independent product concept inspired by real-world use of Nara Baby.  
-> This project is not affiliated with, endorsed by, or based on proprietary code from Nara.  
-> Any future prototype will use synthetic caregiver and baby data only.
+**Author:** Alice Zheng — Senior Technical Program Manager and new parent  
+**Context:** Daily use in a two-caregiver, multi-device household during the newborn stage
 
-## Project summary
+> An independent product case study inspired by real-world use of Nara Baby.  
+> This project is not affiliated with or endorsed by Nara. It uses no proprietary code, private APIs, or real child data.  
+> Names used in illustrative scenarios other than the author's are pseudonyms.
 
-Nara Baby's free multi-caregiver tracking is one of its most valuable product choices.
+## The moment the shared timeline breaks
 
-It allows fathers, partners, grandparents, and other caregivers to do more than “help.” They can independently own feeding, sleep, diapering, and other essential baby-care responsibilities while staying aligned through one shared timeline.
+At 3:07 AM, one parent starts a sleep timer after putting the baby down. At 5:02 AM, the other parent picks up the crying baby, ends that same sleep session on a second phone, and starts a feed.
 
-That collaborative model is empowering, but it also creates a difficult product problem: multiple people and devices may view or update the same active session at nearly the same time.
+The first phone still shows the sleep timer running.
 
-At the same time, new parents rarely log events under ideal conditions. They may be holding a crying baby, switching immediately from a diaper change to feeding, beginning the next activity before ending the previous timer, or recording an event several minutes after it happened.
+Later, the first parent opens that phone and is asked to save a session that was already finalized elsewhere. Saving it again may produce an error or replace the accurate wake time with a later one.
 
-The opportunity is to make the shared timeline more trustworthy without making tracking slower or more complicated.
+Both caregivers did the right thing. The shared record still became unreliable.
+
+## Why this project exists
+
+Nara Baby's free multi-caregiver tracking is not just a convenient feature. It changes how responsibility can be shared.
+
+When both parents can independently log sleep, feeding, diapers, medicine, and growth, a father or partner does not have to merely “help” while one parent remains the keeper of all baby information. Both caregivers can own the work, understand the baby's day, and hand responsibility back and forth without relying on one exhausted person to maintain the record.
+
+That is the product behavior I value most—and the reason the synchronization edge cases matter.
+
+Two caregivers, multiple phones, active timers, delayed entries, and a crying newborn can move faster than the interface reconciles. The consequence is not merely a messy chart. It is uncertainty about which screen is correct, whose contribution will be preserved, and whether the timeline can still be trusted.
+
+This repository explores how to preserve Nara's collaborative model while making the shared timeline more trustworthy, forgiving, and useful.
+
+---
+
+## The proposals at a glance
+
+| Priority | Product opportunity | User value |
+|---|---|---|
+| **P0** | Save once, close everywhere | Prevent stale devices from re-saving an already finalized session |
+| **P1** | Guided activity transitions | Move from sleep to feeding without managing two timers |
+| **P1** | Delay-aware sequencing | Reflect what happened, not merely the order in which it was logged |
+| **P2** | Clearer weight visualization | Make measurements and unit conversions easier to interpret |
+| **P2** | Memory and keepsake exports | Turn months of tracking into something families can keep |
+| **P3** | Data-aware parent insights | Help parents understand their own logs without leaving the app |
+
+The first prototype will focus on the first three proposals as one connected concept:
+
+# Shared Timeline Integrity
+
+> **How might a baby-tracking app preserve one reliable timeline when multiple caregivers log interrupted, overlapping, and delayed activities from different devices?**
 
 ---
 
-## Core problem statement
+# 1. Save once, close everywhere
 
-**Parents need a shared baby-care timeline that remains accurate when multiple caregivers log interrupted, overlapping, and delayed activities from different devices.**
+## The real-world problem
 
-Today, several related situations can reduce confidence in the timeline:
+An active session can remain open and actionable on several devices after one caregiver has already saved it.
 
-1. A device may display stale session state after another device or caregiver has already changed the entry.
-2. A caregiver may accidentally save an older version and overwrite or duplicate newer work.
-3. A parent may begin feeding before ending an active sleep session because the baby woke crying.
-4. A parent may record a diaper change after starting a feeding timer even though the diaper change happened first.
-5. Session end times may reflect when the parent returned to the app rather than when the real-world activity ended.
+For example:
 
-These are not isolated usability issues. Together, they affect whether families can trust the shared record.
+1. I start a sleep session on Phone A.
+2. The same active session appears on Phone B.
+3. I end and save the session on Phone B.
+4. Later, Phone A still displays the older timer as active.
+5. I may accidentally try to save it again, receive an error, or submit a later and less accurate end time.
 
----
+The same issue can occur between caregivers. My husband may correctly end a session while my phone continues showing a stale, saveable copy.
+
+The problem is not necessarily that two separate sessions were intentionally created. It is that **one logical session still appears writable in more than one state after it has already been finalized**.
+
+## Why it matters
+
+Multi-caregiver tracking only feels empowering when each caregiver can trust that the other person's work will be preserved.
+
+A parent should not have to remember which phone finalized a timer or wonder whether touching an older screen will change the accurate record.
+
+## Desired behavior
+
+A session may be visible and controllable across several devices, but it should be finalized only once.
+
+When any caregiver saves or ends the session:
+
+- that saved record becomes the authoritative version;
+- the active timer stops across connected devices;
+- stale editable copies are replaced by the finalized result;
+- another device cannot silently save the session again with a different end time;
+- a later correction is treated as an explicit edit to the saved record, not another finalization.
+
+If a device was offline, it should reconcile when it reconnects and show a plain-language message such as:
+
+> This sleep session was already saved by Theo at 9:42 PM.
+
+The caregiver can then view the saved record or intentionally edit it.
 
 ## Technical framing
 
-This is primarily a **synchronization, concurrency-control, and stale-state problem**, rather than a direct application of the CAP theorem.
+This is primarily a **stale-state, synchronization, and concurrency-control problem**, not a broad CAP theorem claim.
 
-The desired behavior is:
+The product invariant is simple:
 
-- do not silently overwrite newer caregiver contributions;
-- make repeated saves safe rather than duplicative;
-- keep active-session state synchronized across devices;
-- detect likely activity transitions;
-- ask for the smallest possible decision when the correct timeline is ambiguous;
-- preserve history when two legitimate edits conflict.
+> **One logical session has one identity, one lifecycle, and one authoritative finalized record.**
 
-Potential implementation patterns include:
+For the lifecycle transition from `active` to `finalized`, accuracy matters more than allowing a stale client to remain independently writable.
 
-- client-generated event IDs;
-- idempotent writes;
-- record versioning;
-- optimistic concurrency checks;
-- server-authoritative active-session state;
-- real-time subscription or refresh behavior;
-- field-level conflict resolution;
-- a lightweight edit history.
+A possible implementation could combine:
 
-This concept does not assume or claim anything about Nara's current architecture.
+- a stable session ID generated when the timer starts;
+- idempotent finalization requests;
+- a server-authoritative session status;
+- record revisions or version numbers;
+- atomic comparison of the client's expected revision with the current revision;
+- cross-device invalidation or refresh;
+- an edit history for intentional corrections.
 
----
+This proposal does not assume or claim anything about Nara's current architecture.
 
-# MVP concept: Conflict-Safe Shared Tracking
+## Acceptance criteria
 
-The first prototype should focus on three connected workflows:
-
-1. Prevent stale or conflicting saves.
-2. Guide transitions between active sessions.
-3. Support delayed and out-of-order logging.
-
-These three workflows form one coherent product concept rather than three unrelated feature requests.
+- A session started on one device appears as the same logical session on another device.
+- Ending it on either device ends that session everywhere.
+- Repeating the same finalize request does not create another entry or change the saved time.
+- If two devices submit competing finalize requests, only one valid `active → finalized` transition is accepted; the other device receives the canonical finalized record and an explicit option to edit it.
+- A stale device cannot silently replace the authoritative result.
+- Offline devices reconcile safely when they reconnect.
+- Intentional edits remain possible and are distinguishable from session finalization.
 
 ---
 
-## 1. Prevent stale or conflicting session saves
+# 2. Guide transitions between active activities
 
-### Example scenario: two devices
+## The real-world problem
 
-1. Alice starts a sleep session on iPhone 1.
-2. The same active sleep session appears on iPhone 2.
-3. Alice uses iPhone 2 to begin or record a breastfeeding session.
-4. Later, she returns to iPhone 1, which still displays an older version of the sleep session.
-5. The app asks her to save the stale sleep session again or allows an older save to conflict with the newer timeline.
+A baby wakes crying, so the parent begins feeding immediately. The sleep timer is still active because ending it is less urgent than responding to the baby.
 
-### Example scenario: two caregivers
+The parent now has two workflows to manage:
 
-1. Sid ends or edits a sleep or feeding session.
-2. Alice still has an older version open on her phone.
-3. Alice continues another workflow and accidentally saves the stale version.
-4. Sid's newer contribution may be overwritten, duplicated, or reopened.
+1. start the feed;
+2. remember to navigate back and end the sleep session.
 
-### Why it matters
+That reconciliation step is easy to forget during newborn care.
 
-Multi-caregiver tracking only feels empowering when each caregiver can trust that their work will be preserved.
+## Product nuance
 
-Silent “last write wins” behavior is especially risky because the parent may not realize that the timeline has changed.
+Sleep and feeding should not be modeled as universally impossible to overlap.
 
-### Proposed behavior
+A baby may nurse while drowsy, fall asleep during a feed, or continue comfort nursing after sleep begins. The product should support the common transition without deleting a legitimate overlap.
 
-Once an event is saved or changed, all connected devices should receive the latest state.
-
-A stale device should not be allowed to silently overwrite a newer record.
-
-When a stale write is attempted, the app should explain the conflict in plain language:
-
-> This sleep session was already ended on another device at 9:42 PM.
-
-The caregiver could then:
-
-- use the latest version;
-- view what changed;
-- add a separate entry;
-- merge non-conflicting changes;
-- cancel without changing the timeline.
-
-### Functional requirements
-
-- Give every event a unique ID before submission.
-- Treat retries of the same action as the same write, not a new entry.
-- Track a revision or version for editable records.
-- Detect updates based on an older revision.
-- Refresh active sessions across devices promptly.
-- Attribute meaningful changes to a caregiver and timestamp.
-- Preserve a lightweight edit history for corrected or merged sessions.
-- Never silently discard or overwrite newer user-entered data.
-- Allow users to recover gracefully when a device reconnects after being offline.
-
-### Prototype interaction
-
-The prototype can simulate two screens:
-
-- **Alice's phone**
-- **Sid's phone**
-
-A tester should be able to start a session on one device, change it on the other, and observe how the stale device updates or resolves the conflict.
-
----
-
-## 2. Guide transitions between active sessions
-
-### Example scenario
-
-A sleep timer remains active when the baby wakes and begins feeding.
-
-The parent starts the feeding timer immediately because the baby is crying, then later has to return to the sleep entry to end it.
-
-### Important product nuance
-
-Sleep and feeding should not be treated as universally impossible to overlap.
-
-Some babies nurse while drowsy, fall asleep during a feed, or continue comfort nursing after sleep begins. Some caregivers may intentionally track both sessions.
-
-Therefore, the app should not simply block overlapping sleep and feeding. It should recognize a **likely transition** and make the common action easy while preserving legitimate overlaps.
-
-### Proposed interaction
+## Proposed interaction
 
 When a caregiver starts feeding while sleep is active:
 
-> Sai still has an active sleep session. What happened?
-
-Options:
+> **Milo still has an active sleep session. What happened?**
 
 - **He woke and started feeding**  
   End sleep at the feeding start time and begin feeding.
@@ -170,195 +159,167 @@ Options:
   Adjust the sleep end time.
 - **Cancel**
 
-The reverse workflow can apply when sleep begins while a feeding session remains active.
+The reverse flow can apply when sleep begins while a feeding session remains open.
 
-### Functional requirements
+## Design principles
 
-- Detect when a newly started activity commonly follows another active activity.
-- Offer a recommended transition without forcing it.
-- Use the new event's start time as the suggested boundary.
-- Allow a custom boundary time.
+- Recommend the most likely transition without forcing it.
+- Use the new activity's start time as the suggested boundary.
 - Preserve intentional overlaps.
-- Update the transition across all connected devices.
-- Provide an immediate undo action.
-- Avoid repeated prompts when the caregiver has already made an intentional choice.
+- Synchronize the chosen transition across devices.
+- Provide immediate undo.
+- Avoid repeatedly asking after the caregiver has made an intentional choice.
 
 ---
 
-## 3. Support delayed and out-of-order logging
+# 3. Make delayed logging reflect real event order
 
-New parents often prioritize the baby over the record, so **save order is not always event order**.
+## The real-world problem
 
-### Example scenario: diaper before feeding
+Parents often log events while holding, soothing, changing, or feeding a crying baby. Save order is therefore not always event order.
 
-Alice changes Sai's diaper and then immediately begins feeding him.
+### Scenario A: diaper before feeding
 
-She starts the feeding timer first so that the feeding start time is accurate. She then goes back and records the diaper change.
+My actual sequence is:
 
-Because the diaper entry is created later, the timeline may place it after the feeding event even though it happened first.
+> diaper change → feeding
 
-### Example scenario: delayed sleep ending
+But feeding has a timer, so I start it immediately. I then go back and record the diaper change.
 
-Sai wakes crying.
+The diaper entry was created later, but it happened first.
 
-Alice begins feeding or changes his diaper before returning to the app to end the sleep session.
+### Scenario B: delayed sleep ending
 
-The recorded sleep end time may reflect when Alice reopened the app, not when Sai actually woke.
+The baby wakes crying. I feed or change him before returning to end the sleep timer.
 
-### Proposed interaction
+The sleep start time is accurate, but the recorded end time may reflect when I reopened the app rather than when the baby actually woke.
+
+## Proposed interaction
 
 When a diaper entry is added close to a newly started feed:
 
-> When did this diaper change happen?
+> **When did this diaper change happen?**
 
-Options:
+- Immediately before the feed
+- During the feed
+- Just now
+- Choose a time
 
-- **Immediately before the feed**
-- **During the feed**
-- **Just now**
-- **Choose a time**
+When a feed begins while sleep is active:
 
-When a feed starts while sleep is still active:
+> **It looks like Milo may have woken before this feed. End sleep when feeding started?**
 
-> It looks like Sai may have woken before this feed. End sleep when feeding started?
+The caregiver can confirm, adjust, preserve the overlap, or dismiss the suggestion.
 
-The caregiver can confirm, adjust, keep the overlap, or dismiss the suggestion.
+## Avoid false precision
 
-### Avoid false precision
+The app should not automatically separate activities by an arbitrary minute merely to create visual order.
 
-The app should not automatically separate events by an arbitrary minute unless that reflects the caregiver's choice.
+Two events can share the same displayed minute while retaining their sequence through exact timestamps or an explicit ordering value.
 
-Two events may occur within the same displayed minute. The data model can preserve their order using exact timestamps or an explicit sequence value while the interface displays both as occurring at, for example, 9:12 PM.
+When the caregiver only knows an approximate time, the app should label the value **Estimated** rather than presenting it as exact.
 
-When the parent only knows the approximate timing, the entry can be labeled **Estimated**.
+## Design principles
 
-### Functional requirements
-
-- Detect likely out-of-order events within a configurable time window.
-- Offer context-aware quick choices rather than opening a full time editor.
-- Support “immediately before” and “immediately after” relationships.
-- Allow events to share the same displayed minute while preserving sequence.
-- Label inferred or approximate times.
-- Allow manual correction and undo.
-- Do not repeatedly prompt after the caregiver dismisses a suggestion.
-- Avoid making assumptions when multiple sequences are equally plausible.
+- Detect likely out-of-order events within a short time window.
+- Offer one-tap contextual choices instead of a full time editor.
+- Support “immediately before” and “immediately after.”
+- Preserve the sequence of events that share the same displayed minute.
+- Label inferred or approximate timestamps.
+- Make all automatic adjustments reversible.
+- Do not keep prompting after the user dismisses a suggestion.
 
 ---
 
-# Product principles
+# Why these three ideas belong together
 
-1. **Preserve every caregiver's contribution.**  
-   Never silently discard or overwrite another person's newer work.
+These are not separate timer enhancements. They address one underlying need:
 
-2. **Make shared state visible.**  
-   A caregiver should know when an active session has changed elsewhere.
+> **The timeline should represent what happened to the baby, not which caregiver or device happened to save last.**
 
-3. **Prefer one-tap transitions.**  
-   Parents should not need to navigate backward to close one session before beginning the next.
+Together, they create a shared record that is:
 
-4. **Infer carefully.**  
-   Automate obvious transitions, but ask when more than one interpretation is reasonable.
-
-5. **Represent uncertainty honestly.**  
-   Estimated times should be labeled rather than displayed as exact.
-
-6. **Make corrections reversible.**  
-   Parents should be able to undo an automatic reconciliation.
-
-7. **Preserve legitimate overlaps.**  
-   The app should assist with likely transitions without enforcing an overly rigid model of infant behavior.
-
-8. **Protect privacy.**  
-   Baby data, photos, caregiver identity, and generated insights require explicit privacy controls.
+- **conflict-safe** across caregivers and devices;
+- **transition-aware** when one activity naturally follows another;
+- **forgiving** when logging is delayed;
+- **transparent** when a time is inferred or edited.
 
 ---
 
-# User stories
+# Recommended first prototype
 
-- As a caregiver using a second device, I want an ended session to update everywhere so I do not accidentally save it again.
-- As a caregiver, I want to know when another person changed the entry I am viewing so I do not overwrite their work.
-- As a parent holding a crying baby, I want starting a feed to help me close the prior sleep session in one step.
-- As a parent logging a diaper change after starting a feed, I want the timeline to reflect the order in which the activities actually happened.
-- As a parent reviewing the day, I want estimated and edited times to be transparent so I understand how accurate the timeline is.
-- As a co-parent, I want both caregivers' contributions preserved so shared tracking feels like shared ownership.
+The first interactive prototype should simulate:
+
+- Alice's phone;
+- Theo's phone;
+- one shared activity timeline;
+- an active sleep session visible on both devices;
+- finalization from one device;
+- immediate closure on the stale device;
+- an offline or delayed stale-save attempt;
+- a sleep-to-feed transition prompt;
+- an intentional-overlap option;
+- an out-of-order diaper entry;
+- an **Estimated** time indicator;
+- undo behavior.
+
+The prototype does not need:
+
+- a production backend;
+- real authentication;
+- real Nara data;
+- reverse-engineered APIs;
+- medical interpretation;
+- a complete baby-tracking application.
+
+Synthetic caregiver and baby data should be used throughout.
 
 ---
 
-# MVP acceptance criteria
+# Execution overview
 
-The interactive prototype should demonstrate all of the following:
+The MVP should establish one invariant:
 
-1. A sleep session is started from Alice's simulated device.
-2. The session appears as active on Sid's simulated device.
-3. Sid ends or edits the session.
-4. Alice's stale screen cannot silently overwrite Sid's newer change.
-5. The app explains the conflict and provides safe resolution choices.
-6. Starting a feed while sleep is active offers a one-tap transition.
-7. The caregiver can intentionally preserve overlapping sleep and feeding sessions.
-8. A diaper entry created after a feed can be placed immediately before it.
-9. Events can share the same displayed minute while retaining the correct sequence.
-10. Estimated or system-adjusted times are visibly identified.
-11. A reconciliation can be undone.
-12. The prototype uses synthetic data only.
+> **One logical session has one identity, one lifecycle, and one authoritative finalized record.**
 
----
+A practical prototype can demonstrate this through five layers:
 
-# Potential success measures
+1. **Stable identity:** Create a session ID when the timer starts and share that identity across devices.
+2. **Atomic finalization:** Accept one valid `active → finalized` transition and make retries idempotent.
+3. **Cross-device reconciliation:** Replace stale active timers with the canonical finalized record.
+4. **Explicit correction:** Treat a later time change as an edit with lightweight history, not another save.
+5. **Contextual assistance:** Add sleep-to-feed transitions and delay-aware sequencing only after the core lifecycle is reliable.
 
-A production implementation could evaluate:
+The detailed state model, request flow, offline behavior, failure cases, instrumentation, test matrix, and staged rollout are documented in [`docs/execution-plan.md`](docs/execution-plan.md).
 
-- rate of conflicting session updates;
-- rate of duplicate or reopened sessions;
-- number of manual timeline corrections;
-- time required to move from one activity to another;
-- percentage of suggested transitions accepted;
-- percentage of system adjustments later undone;
-- caregiver-reported confidence in timeline accuracy;
-- continued participation by more than one caregiver.
-
-Guardrail metrics should include:
-
-- accidental session endings;
-- unwanted or repetitive prompts;
-- legitimate overlaps incorrectly modified;
-- increased time to log a basic event;
-- confusion about which caregiver made a change.
 
 ---
 
 # Additional product opportunities
 
-These ideas are valuable, but they should remain outside the first prototype so the project has a focused and testable scope.
-
-## A. Improve weight-chart readability
+## 4. Improve weight-chart readability and unit consistency
 
 ### Observed problem
 
-A recorded weight of 9 pounds can appear visually lower than the 9-pound y-axis label because the chart uses the **center of a large hollow circle** as the plotted value.
+A recorded weight can appear visually lower than its y-axis value because the center of a large circular marker represents the measurement while the lower half extends beneath it.
 
-The lower half of the circle extends below the true value, and the lack of a clear horizontal guide makes the point look incorrectly positioned.
-
-This is mathematically understandable once explained, but visually confusing at a moment when parents may be carefully monitoring weight gain.
+Without a clear guide between the marker's center and the axis, the graph can feel misaligned at a time when parents may be watching weight gain carefully.
 
 ### Opportunities
 
-- Show the exact measurement when a point is selected.
-- Display a horizontal guide from the point's center to the y-axis.
+- Surface the exact reading when a point is selected.
+- Add a horizontal guide from the point's center to the y-axis.
 - Improve marker size, contrast, and selected state.
-- Verify label alignment and scaling near unit boundaries.
-- Display both unit systems, such as `9 lb 3 oz · 4.17 kg`.
-- Convert automatically regardless of which unit the parent enters.
-- Store one canonical value internally to avoid conversion drift.
-- Optionally show change since the previous measurement.
-- Avoid implying a medical assessment unless validated growth references are used and clearly explained.
+- Display both systems, for example: `9 lb 3 oz · 4.17 kg`.
+- Convert automatically regardless of the entered unit.
+- Store one canonical value internally to prevent conversion drift.
+- Optionally flag the change since the previous entry.
 
 ---
 
-## B. Turn tracked data into family memories
+## 5. Turn accumulated logs and photos into family memories
 
-Parents invest substantial effort adding feeds, sleep, milestones, notes, and photos.
-
-That accumulated data has emotional value beyond daily tracking and could become a meaningful record of early parenthood.
+Parents invest substantial effort adding feeds, sleep, milestones, notes, measurements, and photos. After the immediate tracking need passes, that data still has emotional value.
 
 Potential outputs include:
 
@@ -366,147 +327,130 @@ Potential outputs include:
 - a photo-and-milestone book;
 - a short recap video;
 - a “day in the life” visualization;
-- monthly sleep, feeding, and growth summaries;
+- monthly feeding, sleep, and growth summaries;
 - caregiver notes and favorite moments;
-- a structured export package for long-term storage.
+- a structured archive for long-term storage.
 
-Parents should be able to select a date range, choose which categories and photos to include, edit generated captions, and preview the result before exporting or ordering anything.
+Parents should be able to select the date range, categories, photos, and captions before exporting or ordering anything.
+
+This could extend the value of logging from daily coordination into memory preservation.
 
 ---
 
-## C. Add structured, data-aware parent insights
+## 6. Add structured, data-aware parent insights
 
-Parents frequently screenshot activity logs and ask an external AI assistant whether a pattern looks normal, what changed, or what they should ask a pediatrician.
+New parents often screenshot their charts and ask an external assistant:
 
-A safer initial concept would be a structured **Ask about this data** experience rather than an unrestricted medical chatbot.
+- Is this pattern normal?
+- What changed this week?
+- How much did the baby eat or sleep?
+- What should I mention to the pediatrician?
+
+A useful first version would be a structured **Ask about this data** experience rather than an unrestricted medical chatbot.
 
 Example prompts:
 
 - Summarize feeding during the past 24 hours.
-- What changed compared with Sai's previous seven days?
+- What changed compared with the previous seven days?
 - Show the longest sleep stretches this week.
 - Prepare a concise summary for the pediatrician.
 - Which entries may be incomplete or overlapping?
-- What questions could I ask at the next well-child visit?
+- What questions could I ask at the next visit?
 
-The experience should distinguish among:
+The experience should clearly distinguish:
 
-1. calculations based on the family's own data;
+1. calculations from the family's own data;
 2. general educational information;
-3. situations that require professional medical advice.
+3. situations requiring professional medical advice.
 
-Any AI-generated interpretation should:
-
-- identify the data range used;
-- avoid diagnosis;
-- make uncertainty visible;
-- protect the child's private data;
-- explain when information is educational rather than medical;
-- provide appropriate escalation language for urgent concerns.
+Any generated interpretation should identify the data range, communicate uncertainty, avoid diagnosis, and protect the child's private information.
 
 ---
 
-# Prioritization
+# Product principles
 
-| Priority | Opportunity | Rationale |
-|---|---|---|
-| P0 | Conflict-safe multi-device saves | Protects trust and prevents loss, duplication, or corruption of shared data |
-| P1 | Guided active-session transitions | Reduces repetitive work during common newborn-care transitions |
-| P1 | Sequence-aware delayed logging | Reflects how parents actually enter data under interruption |
-| P2 | Weight-chart readability and dual units | Improves interpretation of an important health-related view |
-| P2 | Memory products and richer export | Creates long-term value from data parents already enter |
-| P3 | Data-aware parent insights | High potential, but requires substantial privacy, safety, and trust design |
+1. **Preserve every caregiver's contribution.**  
+   Never silently discard or replace another person's newer work.
+
+2. **Make shared state visible.**  
+   A caregiver should know when a session changes elsewhere.
+
+3. **Prefer one-tap transitions.**  
+   The parent should not have to navigate backward before responding to the baby.
+
+4. **Infer carefully.**  
+   Automate obvious cases and ask when multiple interpretations are reasonable.
+
+5. **Represent uncertainty honestly.**  
+   Estimated times should be labeled.
+
+6. **Make corrections reversible.**  
+   Every reconciliation should support undo or intentional editing.
+
+7. **Preserve legitimate overlaps.**  
+   The product should assist rather than enforce an overly rigid model of infant behavior.
+
+8. **Protect privacy.**  
+   Baby data, photos, caregiver identities, and generated insights require explicit safeguards.
 
 ---
 
-# Recommended first prototype
+# How success could be measured
 
-The first interactive prototype should answer this question:
+A production implementation could evaluate:
 
-> **How might a baby-tracking app preserve a reliable shared timeline when multiple caregivers log interrupted, overlapping, and delayed activities from different devices?**
+- stale or conflicting finalization attempts;
+- duplicate or reopened sessions;
+- manual timeline corrections;
+- time required to transition between activities;
+- acceptance and undo rates for suggested transitions;
+- caregiver confidence in timeline accuracy;
+- continued participation by multiple caregivers.
 
-The prototype should include:
+Guardrails should include:
 
-- two simulated caregiver devices;
-- a shared activity timeline;
-- an active sleep session;
-- a stale-save conflict;
-- a plain-language conflict resolution screen;
-- a one-tap sleep-to-feed transition;
-- an intentional-overlap option;
-- an out-of-order diaper-entry flow;
-- an estimated-time indicator;
-- undo behavior.
-
-It does not need:
-
-- a production backend;
-- real authentication;
-- real Nara data;
-- reverse-engineered APIs;
-- medical analysis;
-- a complete baby-tracking application.
+- accidental session endings;
+- repetitive or intrusive prompts;
+- legitimate overlaps incorrectly changed;
+- added time required to log a basic event;
+- confusion about which caregiver made a change.
 
 ---
 
 # Research questions
 
-Before proposing a production solution, this project should test:
-
-1. How often do families use more than one device?
-2. How often do two caregivers edit or end the same session?
-3. Which activity overlaps are intentional?
-4. How frequently are events entered late or out of order?
-5. Which automatic transitions feel helpful versus intrusive?
-6. What information do caregivers need when a conflict occurs?
+1. How often do households use more than one device?
+2. How frequently does a finalized session remain active elsewhere?
+3. How often do two caregivers attempt to edit the same session?
+4. Which sleep and feeding overlaps are intentional?
+5. How frequently are activities entered late or out of order?
+6. Which automatic transitions feel helpful rather than intrusive?
 7. Do parents understand and trust an **Estimated** timestamp?
 8. How much edit history is useful before it becomes clutter?
-9. Should common transition behavior be customizable by family?
-10. At what point does an insight feature feel helpful rather than medically overconfident?
+9. Should transition preferences be customizable by household?
+10. Which insights are useful without crossing into medical diagnosis?
 
 ---
 
-# Privacy and safety boundaries
+# Repository roadmap
 
-- Use only synthetic baby and caregiver data in the public repository.
-- Do not publish screenshots containing Sai's real health, feeding, sleep, weight, or photo data.
-- Do not include account identifiers, API tokens, private endpoints, or reverse-engineered application code.
-- Treat generated parenting information as educational, not diagnostic.
-- Do not claim that this concept represents Nara's current technical architecture.
-- Clearly label all screens as an independent concept.
-- Do not use Nara's logo or visual assets in a way that implies endorsement.
-
----
-
-# Planned repository structure
-
-```text
-nara-baby-product-concepts/
-├── README.md
-├── docs/
-│   ├── product-requirements.md
-│   ├── user-flows.md
-│   ├── technical-notes.md
-│   └── research-plan.md
-├── prototype/
-├── screenshots/
-├── demo/
-└── LICENSE
-```
-
-For the first commit, `README.md` is enough.
+- [x] Document the product problem and opportunity areas
+- [ ] Create the two-device session-finalization flow
+- [ ] Create the sleep-to-feed transition flow
+- [ ] Create the delayed diaper-entry flow
+- [ ] Define the synthetic data model
+- [ ] Build an interactive prototype
+- [ ] Test with parents and caregivers
+- [ ] Record a short demo
+- [ ] Publish findings and iteration notes
 
 ---
 
-# Next steps
+# Privacy and scope
 
-1. Create the public GitHub repository.
-2. Add this `README.md`.
-3. Convert the MVP into three or four user-flow diagrams.
-4. Sketch the two-device conflict workflow.
-5. Build a small interactive mobile prototype with synthetic data.
-6. Test the prototype with several parents or caregivers.
-7. Revise the product brief based on observed confusion.
-8. Record a short demo and add it to the repository.
-9. Contact Nara with a concise, appreciative product note and the finished case study.
-
+- Use only synthetic baby and caregiver data in this public repository.
+- Do not publish screenshots containing real feeding, sleep, health, weight, or photo data.
+- Do not include account identifiers, private endpoints, tokens, or reverse-engineered application code.
+- Do not imply that this project represents Nara's current architecture or roadmap.
+- Clearly label all prototypes as independent concepts.
+- Treat parenting insights as educational rather than diagnostic.
