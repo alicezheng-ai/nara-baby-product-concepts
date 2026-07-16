@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Interactive prototype for conflict-safe shared baby tracking across devices." />
+  <title>Shared Timeline Integrity Prototype</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#prototype">Skip to prototype</a>
+
+  <header class="hero">
+    <div class="hero__copy">
+      <p class="eyebrow">Independent product concept</p>
+      <h1>Save once. Close everywhere.</h1>
+      <p class="hero__lede">
+        A two-device prototype showing how one shared baby-care session can have one identity,
+        one lifecycle, and one authoritative finalized record.
+      </p>
+    </div>
+
+    <aside class="invariant-card" aria-label="Product invariant">
+      <span class="invariant-card__label">Product invariant</span>
+      <strong>One logical session has one authoritative final state.</strong>
+    </aside>
+  </header>
+
+  <main id="prototype" class="page-shell">
+    <section class="scenario-panel" aria-labelledby="scenario-title">
+      <div>
+        <p class="section-kicker">Try the flows</p>
+        <h2 id="scenario-title">Two ways the same session resolves</h2>
+        <p>
+          Run the automated demos, or use the controls inside each phone to test the behavior manually.
+        </p>
+      </div>
+
+      <div class="scenario-actions">
+        <button class="button button--primary" id="run-online-demo" type="button">
+          Run online sync demo
+        </button>
+        <button class="button button--secondary" id="run-offline-demo" type="button">
+          Run offline recovery demo
+        </button>
+        <button class="button button--ghost" id="reset-demo" type="button">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <section class="architecture-strip" aria-label="Session lifecycle">
+      <div class="architecture-step">
+        <span>1</span>
+        <div>
+          <strong>Stable identity</strong>
+          <small>One session ID on both phones</small>
+        </div>
+      </div>
+      <div class="architecture-arrow" aria-hidden="true">→</div>
+      <div class="architecture-step">
+        <span>2</span>
+        <div>
+          <strong>Atomic finalization</strong>
+          <small>Only one active → finalized transition</small>
+        </div>
+      </div>
+      <div class="architecture-arrow" aria-hidden="true">→</div>
+      <div class="architecture-step">
+        <span>3</span>
+        <div>
+          <strong>Cross-device reconciliation</strong>
+          <small>Every device receives the canonical record</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="prototype-grid" aria-label="Two-device synchronization prototype">
+      <article class="phone" data-client="alice">
+        <div class="phone__speaker" aria-hidden="true"></div>
+        <div class="phone__screen">
+          <header class="phone__header">
+            <div>
+              <p class="phone__label">Alice's phone</p>
+              <h2>Milo</h2>
+            </div>
+            <button class="connection-toggle" type="button" data-action="toggle-connection" data-client="alice">
+              <span class="connection-dot"></span>
+              <span class="connection-text">Online</span>
+            </button>
+          </header>
+
+          <div class="phone__body">
+            <section class="session-card" aria-live="polite">
+              <div class="session-card__topline">
+                <span class="activity-icon" aria-hidden="true">Zz</span>
+                <div>
+                  <p class="session-card__type">Sleep</p>
+                  <p class="session-card__status" data-field="status">No active session</p>
+                </div>
+              </div>
+
+              <div class="session-card__time" data-field="time">—</div>
+              <dl class="session-meta">
+                <div>
+                  <dt>Session</dt>
+                  <dd data-field="session-id">—</dd>
+                </div>
+                <div>
+                  <dt>Version</dt>
+                  <dd data-field="version">—</dd>
+                </div>
+              </dl>
+
+              <p class="device-message" data-field="message">Ready to start.</p>
+
+              <div class="phone-actions">
+                <button class="button button--phone-primary" type="button" data-action="start" data-client="alice">
+                  Start sleep
+                </button>
+                <button class="button button--phone-secondary" type="button" data-action="finalize" data-client="alice" disabled>
+                  End &amp; save
+                </button>
+                <button class="button button--phone-ghost" type="button" data-action="refresh" data-client="alice">
+                  Refresh from server
+                </button>
+              </div>
+            </section>
+
+            <section class="local-state" aria-label="Alice device state">
+              <span>Local state</span>
+              <strong data-field="local-state">Empty</strong>
+            </section>
+          </div>
+        </div>
+      </article>
+
+      <section class="server-column" aria-label="Authoritative server state">
+        <div class="server-card">
+          <div class="server-card__header">
+            <div>
+              <p class="section-kicker">Shared record</p>
+              <h2>Canonical session</h2>
+            </div>
+            <span class="server-status" data-server-field="status">Empty</span>
+          </div>
+
+          <dl class="server-fields">
+            <div>
+              <dt>Session ID</dt>
+              <dd data-server-field="session-id">—</dd>
+            </div>
+            <div>
+              <dt>Started</dt>
+              <dd data-server-field="started-at">—</dd>
+            </div>
+            <div>
+              <dt>Ended</dt>
+              <dd data-server-field="ended-at">—</dd>
+            </div>
+            <div>
+              <dt>Finalized by</dt>
+              <dd data-server-field="finalized-by">—</dd>
+            </div>
+            <div>
+              <dt>Version</dt>
+              <dd data-server-field="version">—</dd>
+            </div>
+          </dl>
+
+          <div class="server-rule">
+            <span>Invariant check</span>
+            <strong data-server-field="invariant">No session yet</strong>
+          </div>
+        </div>
+
+        <div class="event-log-card">
+          <div class="event-log-card__header">
+            <div>
+              <p class="section-kicker">Observed behavior</p>
+              <h2>Event log</h2>
+            </div>
+            <button class="text-button" id="clear-log" type="button">Clear</button>
+          </div>
+          <ol class="event-log" id="event-log" aria-live="polite"></ol>
+        </div>
+      </section>
+
+      <article class="phone" data-client="theo">
+        <div class="phone__speaker" aria-hidden="true"></div>
+        <div class="phone__screen">
+          <header class="phone__header">
+            <div>
+              <p class="phone__label">Theo's phone</p>
+              <h2>Milo</h2>
+            </div>
+            <button class="connection-toggle" type="button" data-action="toggle-connection" data-client="theo">
+              <span class="connection-dot"></span>
+              <span class="connection-text">Online</span>
+            </button>
+          </header>
+
+          <div class="phone__body">
+            <section class="session-card" aria-live="polite">
+              <div class="session-card__topline">
+                <span class="activity-icon" aria-hidden="true">Zz</span>
+                <div>
+                  <p class="session-card__type">Sleep</p>
+                  <p class="session-card__status" data-field="status">No active session</p>
+                </div>
+              </div>
+
+              <div class="session-card__time" data-field="time">—</div>
+              <dl class="session-meta">
+                <div>
+                  <dt>Session</dt>
+                  <dd data-field="session-id">—</dd>
+                </div>
+                <div>
+                  <dt>Version</dt>
+                  <dd data-field="version">—</dd>
+                </div>
+              </dl>
+
+              <p class="device-message" data-field="message">Ready to start.</p>
+
+              <div class="phone-actions">
+                <button class="button button--phone-primary" type="button" data-action="start" data-client="theo">
+                  Start sleep
+                </button>
+                <button class="button button--phone-secondary" type="button" data-action="finalize" data-client="theo" disabled>
+                  End &amp; save
+                </button>
+                <button class="button button--phone-ghost" type="button" data-action="refresh" data-client="theo">
+                  Refresh from server
+                </button>
+              </div>
+            </section>
+
+            <section class="local-state" aria-label="Theo device state">
+              <span>Local state</span>
+              <strong data-field="local-state">Empty</strong>
+            </section>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="behavior-notes">
+      <article>
+        <p class="section-kicker">Online path</p>
+        <h2>Finalization propagates immediately</h2>
+        <p>
+          When both phones are connected, ending the session on either phone replaces the active timer on both devices with the same finalized record.
+        </p>
+      </article>
+      <article>
+        <p class="section-kicker">Offline path</p>
+        <h2>A stale write cannot replace the truth</h2>
+        <p>
+          An offline phone can queue an action, but reconnection returns the canonical saved record. A different end time becomes an explicit edit, not another finalization.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="conflict-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="conflict-title">
+      <p class="section-kicker">Stale session resolved</p>
+      <h2 id="conflict-title">This sleep session was already saved.</h2>
+      <p id="conflict-message">
+        Theo finalized the shared session at 5:02 AM. The server returned that canonical record instead of accepting a second save.
+      </p>
+
+      <div class="canonical-summary">
+        <span>Canonical end time</span>
+        <strong id="canonical-end-time">5:02 AM</strong>
+      </div>
+
+      <p class="modal__note">
+        Keeping the saved record closes the stale timer. Changing the time is treated as an intentional edit with a new version.
+      </p>
+
+      <div class="modal__actions">
+        <button class="button button--primary" id="keep-canonical" type="button">Use saved record</button>
+        <button class="button button--secondary" id="edit-canonical" type="button">Edit to 5:08 AM</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
