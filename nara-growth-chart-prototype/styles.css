@@ -1,0 +1,317 @@
+/* ── Reset & Base ──────────────────────────────────────────────────────── */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #FAFAF8;
+  color: #0F172A;
+  min-height: 100vh;
+  padding-bottom: 48px;
+}
+
+/* ── App Container ─────────────────────────────────────────────────────── */
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px 0;
+}
+
+/* ── Header ────────────────────────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94A3B8;
+  margin-bottom: 3px;
+}
+
+.header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1;
+}
+
+/* ── Unit Toggle ───────────────────────────────────────────────────────── */
+
+.unit-toggle {
+  background: #E2E8F0;
+  border-radius: 20px;
+  padding: 3px;
+  display: flex;
+}
+
+.toggle-btn {
+  padding: 5px 18px;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+  background: transparent;
+  color: #64748B;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  font-family: inherit;
+}
+
+.toggle-btn.active {
+  background: white;
+  color: #0F172A;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Stats Card ────────────────────────────────────────────────────────── */
+
+.stats-card {
+  background: white;
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stat-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94A3B8;
+  margin-bottom: 3px;
+}
+
+#stat-primary {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1;
+}
+
+/* FIX: always visible — no mental conversion required */
+#stat-secondary {
+  display: block;
+  font-size: 13px;
+  color: #94A3B8;
+  margin-top: 3px;
+}
+
+.stat-right {
+  text-align: right;
+}
+
+.stat-percentile {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  color: #F59E0B;
+  line-height: 1;
+}
+
+.stat-source {
+  display: block;
+  font-size: 11px;
+  color: #94A3B8;
+  margin-top: 3px;
+}
+
+/* ── Chart Card ────────────────────────────────────────────────────────── */
+
+.chart-card {
+  background: white;
+  border-radius: 16px;
+  padding: 16px 8px 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  margin-bottom: 12px;
+}
+
+#chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ── Legend ────────────────────────────────────────────────────────────── */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #F8FAFC;
+  justify-content: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #6B7280;
+}
+
+.legend-item svg {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.legend-item.sai {
+  color: #F59E0B;
+  font-weight: 700;
+}
+
+/* ── Tooltip ───────────────────────────────────────────────────────────── */
+
+.tooltip {
+  position: fixed;             /* viewport-relative; avoids scroll offset math */
+  background: white;
+  border: 1px solid #E0E7FF;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+  pointer-events: none;
+  z-index: 200;
+  min-width: 132px;
+  transition: opacity 0.1s ease;
+}
+
+.tooltip.hidden {
+  display: none;
+}
+
+.tt-age {
+  font-size: 11px;
+  color: #94A3B8;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.tt-primary {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1;
+}
+
+.tt-unit {
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748B;
+}
+
+/* FIX: tooltip always shows both units, regardless of active toggle */
+.tt-secondary {
+  font-size: 13px;
+  color: #64748B;
+  margin-top: 3px;
+}
+
+.tt-pct {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #F1F5F9;
+  font-size: 12px;
+  color: #F59E0B;
+  font-weight: 600;
+}
+
+/* ── Fix Panel ─────────────────────────────────────────────────────────── */
+
+.fix-panel {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.fix-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.fix-panel-header:focus-visible {
+  outline: 2px solid #F59E0B;
+  outline-offset: -2px;
+}
+
+.fix-panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #B45309;
+}
+
+.fix-panel-chevron {
+  font-size: 10px;
+  color: #B45309;
+  transition: transform 0.2s ease;
+}
+
+.fix-panel.open .fix-panel-chevron {
+  transform: rotate(180deg);
+}
+
+.fix-list {
+  display: none;
+  padding: 0 16px 14px;
+}
+
+.fix-panel.open .fix-list {
+  display: block;
+}
+
+.fix-item {
+  font-size: 12px;
+  color: #78350F;
+  line-height: 1.65;
+  margin-bottom: 7px;
+  display: flex;
+  gap: 7px;
+}
+
+.fix-item:last-child {
+  margin-bottom: 0;
+}
+
+.fix-check {
+  color: #D97706;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.fix-title {
+  font-weight: 700;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .fix-panel-chevron,
+  .toggle-btn {
+    transition: none;
+  }
+}

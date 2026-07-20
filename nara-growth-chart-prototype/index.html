@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Growth Chart Fix · Sai · Nara Product Concepts</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ── Header ── -->
+    <header class="header">
+      <div class="header-left">
+        <span class="eyebrow">Growth · Weight · WHO Boys</span>
+        <h1>Sai</h1>
+      </div>
+      <!-- FIX: single toggle drives both Y-axis and tooltip -->
+      <div class="unit-toggle" role="group" aria-label="Weight unit">
+        <button class="toggle-btn active" data-unit="kg">kg</button>
+        <button class="toggle-btn"        data-unit="lbs">lbs</button>
+      </div>
+    </header>
+
+    <!-- ── Stats Card ── -->
+    <!-- FIX: always renders both units simultaneously -->
+    <div class="stats-card" aria-label="Latest measurement">
+      <div>
+        <span class="stat-label">Latest · Age 2w 4d</span>
+        <span id="stat-primary">3.62 kg</span>
+        <span id="stat-secondary">= 7.98 lbs</span>
+      </div>
+      <div class="stat-right">
+        <span class="stat-label">Percentile</span>
+        <span class="stat-percentile">28th</span>
+        <span class="stat-source">WHO Boys</span>
+      </div>
+    </div>
+
+    <!-- ── Chart ── -->
+    <div class="chart-card">
+      <svg id="chart" role="img" aria-label="Sai's weight growth chart, 0–24 days"></svg>
+      <div id="legend" class="legend" aria-hidden="true"></div>
+    </div>
+
+    <!-- ── Fix Panel ── -->
+    <!-- Same pattern as the server-state panel in the sync prototype -->
+    <div class="fix-panel">
+      <div class="fix-panel-header"
+           role="button"
+           aria-expanded="false"
+           tabindex="0">
+        <span class="fix-panel-title">🐛 What this fixes vs. Nara app</span>
+        <span class="fix-panel-chevron" aria-hidden="true">▼</span>
+      </div>
+      <div class="fix-list" role="list">
+        <div class="fix-item" role="listitem">
+          <span class="fix-check" aria-hidden="true">✓</span>
+          <span>
+            <span class="fix-title">Unit split-brain:</span>
+            The toggle now drives the Y-axis and tooltip together. Original: axis showed lbs, tooltip reported kg — two surfaces, no shared unit.
+          </span>
+        </div>
+        <div class="fix-item" role="listitem">
+          <span class="fix-check" aria-hidden="true">✓</span>
+          <span>
+            <span class="fix-title">Open-circle ambiguity:</span>
+            All confirmed measurements use solid filled dots. The latest gets an amber halo. An open circle reads as projected, not confirmed.
+          </span>
+        </div>
+        <div class="fix-item" role="listitem">
+          <span class="fix-check" aria-hidden="true">✓</span>
+          <span>
+            <span class="fix-title">Hidden dual-unit context:</span>
+            The stats card and tooltip always show both kg and lbs. No mental conversion required at 3 AM.
+          </span>
+        </div>
+        <div class="fix-item" role="listitem">
+          <span class="fix-check" aria-hidden="true">✓</span>
+          <span>
+            <span class="fix-title">Percentile line clutter:</span>
+            Clear hierarchy — 50th (median) is thickest and darkest; 3rd and 97th are faint and dashed. Nine equally-weighted lines buried the baby's actual trajectory.
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /.app -->
+
+  <!-- Tooltip lives outside .app to avoid clipping -->
+  <div id="tooltip" class="tooltip hidden" role="tooltip" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
